@@ -1,0 +1,98 @@
+# Documenso on a server of its own, as the GordoLabs Deployer runs it (deployer.json).
+#
+# The Deployer puts Caddy, with the certificate for the domain, in front of `documenso` and gives every value below:
+# DEPLOYER_DOMAIN and DEPLOYER_DATA_DIR, the answers to the questions, and the generated secrets, which never leave the
+# server. Everything that must last is under DEPLOYER_DATA_DIR. The jobs run on every start, so each is safe to repeat.
+
+x-documenso: &image
+  # To move to a new version, see README.md.
+  image: documenso/documenso:v2.23.1@sha256:0a3221a7075fd88f029bfb132c1bf863f70cc8b2c2302535b983b6b47eca52c2
+
+x-settings: &settings
+  NEXT_PUBLIC_WEBAPP_URL: https://${DEPLOYER_DOMAIN:?}
+  NEXT_PRIVATE_DATABASE_URL: postgres://documenso:${POSTGRES_PASSWORD:?}@db:5432/documenso
+  NEXT_PRIVATE_DIRECT_DATABASE_URL: postgres://documenso:${POSTGRES_PASSWORD:?}@db:5432/documenso
+  NEXTAUTH_SECRET: ${AUTH_SECRET:?}
+  NEXT_PRIVATE_ENCRYPTION_KEY: ${ENCRYPTION_KEY:?}
+  NEXT_PRIVATE_ENCRYPTION_SECONDARY_KEY: ${ENCRYPTION_SECONDARY_KEY:?}
+  DOCUMENSO_DISABLE_TELEMETRY: "true"
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: documenso
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      POSTGRES_DB: documenso
+    volumes:
+      - ${DEPLOYER_DATA_DIR:?}/postgres:/var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: during the first start the entrypoint runs a server that has only a socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U documenso -d documenso"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+    restart: unless-stopped
+
+  # The certificate that signs the documents, made once.
+  certificate:
+    <<: *image
+    user: root
+    command: ["sh", "/setup/certificate.sh"]
+    environment:
+      DEPLOYER_DOMAIN: ${DEPLOYER_DOMAIN:?}
+      CERTIFICATE_PASSPHRASE: ${CERTIFICATE_PASSPHRASE:?}
+    volumes:
+      - ./setup:/setup:ro
+      - ${DEPLOYER_DATA_DIR:?}/certificate:/certificate
+
+  # The tables, and the first administrator.
+  owner:
+    <<: *image
+    command: ["sh", "/setup/owner.sh"]
+    environment:
+      <<: *settings
+      OWNER_NAME: ${OWNER_NAME:?}
+      OWNER_EMAIL: ${OWNER_EMAIL:?}
+      OWNER_PASSWORD: ${OWNER_PASSWORD:?}
+    volumes:
+      - ./setup:/setup:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+  documenso:
+    <<: *image
+    command: ["sh", "/setup/start.sh"]
+    environment:
+      <<: *settings
+      NEXT_PRIVATE_INTERNAL_WEBAPP_URL: http://localhost:3000
+      NEXT_PRIVATE_SIGNING_TRANSPORT: local
+      NEXT_PRIVATE_SIGNING_LOCAL_FILE_PATH: /certificate/cert.p12
+      NEXT_PRIVATE_SIGNING_PASSPHRASE: ${CERTIFICATE_PASSPHRASE:?}
+      # setup/start.sh turns these into Documenso's own settings.
+      SIGNUP_DOMAINS: ${SIGNUP_DOMAINS:-}
+      MAIL_HOST: ${MAIL_HOST:?}
+      MAIL_PORT: ${MAIL_PORT:?}
+      MAIL_SECURITY: ${MAIL_SECURITY:?}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:?}
+      OIDC_ISSUER: ${OIDC_ISSUER:-}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:-}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:-}
+      OIDC_NAME: ${OIDC_NAME:-}
+    volumes:
+      - ./setup:/setup:ro
+      - ${DEPLOYER_DATA_DIR:?}/certificate:/certificate:ro
+    depends_on:
+      certificate:
+        condition: service_completed_successfully
+      owner:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+    restart: unless-stopped

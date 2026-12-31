@@ -1,0 +1,43 @@
+{
+  "format": 1,
+  "id": "documenso",
+  "name": "Documenso",
+  "summary": "Send documents for signature and keep the signed copies on your own server.",
+  "data": "Your documents and signatures",
+  "exampleDomain": "sign.example.com",
+  "memoryGb": 2,
+  "health": "/api/health",
+  "install": {
+    "compose": "compose.yaml",
+    "service": "documenso",
+    "port": 3000,
+    "generate": ["POSTGRES_PASSWORD", "AUTH_SECRET", "ENCRYPTION_KEY", "ENCRYPTION_SECONDARY_KEY", "CERTIFICATE_PASSPHRASE"]
+  },
+  "questions": [
+    { "id": "ownerName", "env": "OWNER_NAME", "label": "Your name", "type": "text" },
+    { "id": "ownerEmail", "env": "OWNER_EMAIL", "label": "Your email address", "hint": "You sign in with it, as the administrator.", "type": "email" },
+    {
+      "id": "ownerPassword", "env": "OWNER_PASSWORD", "label": "Your password", "type": "password", "minLength": 12,
+      "hint": "12 to 72 characters. It is used for the first account only: changing it here later changes nothing."
+    },
+    {
+      "id": "signupDomains", "env": "SIGNUP_DOMAINS", "label": "Who can create an account", "type": "text", "optional": true,
+      "hint": "Email domains, separated by commas, such as example.com. Leave it empty and nobody can: you add people in Documenso, under Admin. Nobody needs an account to sign a document."
+    }
+  ],
+  "email": {
+    "purpose": "Documenso emails people the documents they have to sign.",
+    "required": true,
+    "env": {
+      "MAIL_HOST": "{host}", "MAIL_PORT": "{port}", "MAIL_SECURITY": "{security}",
+      "MAIL_USERNAME": "{username}", "MAIL_PASSWORD": "{password}", "MAIL_FROM": "{from}"
+    }
+  },
+  "signIn": {
+    "builtin": true,
+    "oidc": {
+      "redirect": "/api/auth/callback/oidc",
+      "env": { "OIDC_ISSUER": "{issuer}", "OIDC_CLIENT_ID": "{clientId}", "OIDC_CLIENT_SECRET": "{clientSecret}", "OIDC_NAME": "{name}" }
+    }
+  }
+}
