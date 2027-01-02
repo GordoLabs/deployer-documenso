@@ -1,0 +1,6 @@
+# The Deployer adds this to compose.yaml when the database is not on this server (deployer.json).
+services:
+  db: !reset null
+
+  owner:
+    depends_on: !reset {}
