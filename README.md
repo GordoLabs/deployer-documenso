@@ -25,7 +25,8 @@ the domains you named. Microsoft Entra and Okta do not say whether an address is
 Documenso's sign-in portal for separate organisations needs an Enterprise license; this does not.
 
 **Database and documents elsewhere.** Documenso can use a PostgreSQL database that is not on its server, and keep the documents in S3
-storage. The Deployer asks during setup, and it can't be changed afterwards.
+storage. The Deployer asks during setup, and can move the database later. Documents can go to S3 storage later too: those from before
+stay in the database and go on working. They can't come back from there.
 
 ## Keep a backup
 
