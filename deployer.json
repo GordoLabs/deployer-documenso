@@ -33,6 +33,18 @@
       "MAIL_USERNAME": "{username}", "MAIL_PASSWORD": "{password}", "MAIL_FROM": "{from}"
     }
   },
+  "database": {
+    "engines": ["postgres"],
+    "compose": "compose.database.yaml",
+    "env": { "DATABASE_URL": "{url}?sslmode={sslmode}&connection_limit=10" }
+  },
+  "storage": {
+    "purpose": "The documents that people send and sign. Otherwise they are in the database.",
+    "env": {
+      "S3_ENDPOINT": "{endpoint}", "S3_REGION": "{region}", "S3_BUCKET": "{bucket}",
+      "S3_ACCESS_KEY_ID": "{accessKeyId}", "S3_SECRET_ACCESS_KEY": "{secretAccessKey}", "S3_PATH_STYLE": "{pathStyle}"
+    }
+  },
   "signIn": {
     "builtin": true,
     "oidc": {

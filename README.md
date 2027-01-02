@@ -9,7 +9,7 @@ publishes, version 2.23.1.
 
 ## What you get
 
-- Documenso and its PostgreSQL database on one server. Documents are kept in the database.
+- Documenso and its PostgreSQL database on one server. Documents are kept in the database, unless you choose otherwise.
 - A first administrator, with the email address and password you enter.
 - A certificate that signs the documents, made on your server. It vouches for itself: readers such as Adobe Acrobat can tell that a
   signed document was not changed, but they show its issuer as unknown.
@@ -24,10 +24,13 @@ Name none, and an administrator adds people in Documenso, under **Admin**.
 the domains you named. Microsoft Entra and Okta do not say whether an address is verified, so for them it is taken as it is.
 Documenso's sign-in portal for separate organisations needs an Enterprise license; this does not.
 
+**Database and documents elsewhere.** Documenso can use a PostgreSQL database that is not on its server, and keep the documents in S3
+storage. The Deployer asks during setup, and it can't be changed afterwards.
+
 ## Keep a backup
 
 Everything is in `/var/lib/deployer/documenso` on the server. `secrets.env` opens the certificate and the encrypted parts of the
-database, so a backup without it is not complete.
+database, so a backup without it is not complete. If you chose a database or S3 storage elsewhere, back those up too.
 
 ## Moving to a new version of Documenso
 
@@ -36,7 +39,8 @@ Servers run what `main` holds when they update, and Documenso changes its databa
 1. Read [the release notes](https://github.com/documenso/documenso/releases).
 2. Change the version and digest in [`compose.yaml`](compose.yaml), and the version above.
 3. Check that [`setup/owner.mjs`](setup/owner.mjs) still finds the files it imports from the image.
-4. Deploy it to a new server, and update an existing one. On both: sign in, send a document, sign it.
+4. Deploy it to a new server, and update an existing one. Do the same with a database and S3 storage elsewhere.
+   On each: sign in, send a document, sign it.
 
 ## License
 
